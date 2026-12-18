@@ -1,4 +1,4 @@
-package com.example.p14.ui.theme
+package com.example.myfirebase.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
