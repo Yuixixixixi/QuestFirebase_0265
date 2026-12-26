@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.myfirebase.modeldata.Siswa
 import com.example.myfirebase.repositori.RepositorySiswa
 import com.example.myfirebase.view.route.DestinasiDetail
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface StatusDetailSiswa {
@@ -23,9 +22,12 @@ class DetailViewModel(
     private val repositorySiswa: RepositorySiswa
 ) : ViewModel() {
 
-    private val idSiswa: Long = checkNotNull(savedStateHandle[DestinasiDetail.itemIdArg])
+    private val idSiswa: Long =
+        savedStateHandle.get<Long>(DestinasiDetail.itemIdArg)
+            ?: savedStateHandle.get<String>(DestinasiDetail.itemIdArg)?.toLongOrNull()
+            ?: 0L
 
-    var statusDetail by mutableStateOf<StatusDetailSiswa>(StatusDetailSiswa.Loading)
+    var statusDetail: StatusDetailSiswa by mutableStateOf(StatusDetailSiswa.Loading)
         private set
 
     init {
@@ -36,15 +38,23 @@ class DetailViewModel(
         viewModelScope.launch {
             statusDetail = StatusDetailSiswa.Loading
             statusDetail = try {
-                val data = repositorySiswa.getDataSiswa().first().firstOrNull { it.id == idSiswa }
-                if (data != null) StatusDetailSiswa.Success(data) else StatusDetailSiswa.Error
-            } catch (e: Exception) {
+                val siswa = repositorySiswa.getSatuSiswa(idSiswa)
+                if (siswa != null) {
+                    StatusDetailSiswa.Success(siswa)
+                } else {
+                    StatusDetailSiswa.Error
+                }
+            } catch (_: Exception) {
                 StatusDetailSiswa.Error
             }
         }
     }
 
     suspend fun deleteSiswa() {
-        repositorySiswa.deleteSiswa(idSiswa)
+        try {
+            repositorySiswa.hapusSatuSiswa(idSiswa)
+        } catch (_: Exception) {
+            // handle error
+        }
     }
 }
