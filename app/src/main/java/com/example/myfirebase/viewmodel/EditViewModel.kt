@@ -12,7 +12,6 @@ import com.example.myfirebase.modeldata.toDataSiswa
 import com.example.myfirebase.modeldata.toUiStateSiswa
 import com.example.myfirebase.repositori.RepositorySiswa
 import com.example.myfirebase.view.route.DestinasiEdit
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class EditViewModel(
@@ -20,23 +19,20 @@ class EditViewModel(
     private val repositorySiswa: RepositorySiswa
 ) : ViewModel() {
 
-    private val idSiswa: Long = checkNotNull(savedStateHandle[DestinasiEdit.itemIdArg])
-
     var uiStateSiswa by mutableStateOf(UIStateSiswa())
         private set
 
+    private val idSiswa: Long =
+        savedStateHandle.get<Long>(DestinasiEdit.itemIdArg)
+            ?: savedStateHandle.get<String>(DestinasiEdit.itemIdArg)?.toLongOrNull()
+            ?: 0L
+
     init {
         viewModelScope.launch {
-            val siswa = repositorySiswa.getDataSiswa().first().firstOrNull { it.id == idSiswa }
-            if (siswa != null) {
-                uiStateSiswa = siswa.toUiStateSiswa(isEntryValid = true)
+            val data = repositorySiswa.getSatuSiswa(idSiswa)
+            if (data != null) {
+                uiStateSiswa = data.toUiStateSiswa(isEntryValid = true)
             }
-        }
-    }
-
-    private fun validasiInput(uiState: DetailSiswa = uiStateSiswa.detailSiswa): Boolean {
-        return with(uiState) {
-            nama.isNotBlank() && alamat.isNotBlank() && telpon.isNotBlank()
         }
     }
 
@@ -47,9 +43,19 @@ class EditViewModel(
         )
     }
 
-    suspend fun updateSiswa() {
-        if (validasiInput()) {
-            repositorySiswa.postDataSiswa(uiStateSiswa.detailSiswa.toDataSiswa())
+    private fun validasiInput(uiState: DetailSiswa = uiStateSiswa.detailSiswa): Boolean {
+        return with(uiState) {
+            nama.isNotBlank() && alamat.isNotBlank() && telpon.isNotBlank()
+        }
+    }
+
+    suspend fun editSatuSiswa(): Boolean {
+        if (!validasiInput()) return false
+        return try {
+            repositorySiswa.editSatuSiswa(idSiswa, uiStateSiswa.detailSiswa.toDataSiswa())
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 }
