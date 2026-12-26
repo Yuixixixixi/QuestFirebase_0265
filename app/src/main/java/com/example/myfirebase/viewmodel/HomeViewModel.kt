@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfirebase.modeldata.Siswa
 import com.example.myfirebase.repositori.RepositorySiswa
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 sealed interface StatusHomeSiswa {
@@ -28,13 +27,11 @@ class HomeViewModel(private val repositorySiswa: RepositorySiswa) : ViewModel() 
     fun getSiswa() {
         viewModelScope.launch {
             statusHome = StatusHomeSiswa.Loading
-            repositorySiswa.getDataSiswa()
-                .catch {
-                    statusHome = StatusHomeSiswa.Error
-                }
-                .collect { listSiswa ->
-                    statusHome = StatusHomeSiswa.Success(listSiswa)
-                }
+            statusHome = try {
+                StatusHomeSiswa.Success(repositorySiswa.getDataSiswa())
+            } catch (_: Exception) {
+                StatusHomeSiswa.Error
+            }
         }
     }
 }
