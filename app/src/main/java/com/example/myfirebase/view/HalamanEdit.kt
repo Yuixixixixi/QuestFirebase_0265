@@ -60,8 +60,9 @@ fun EditSiswaScreen(
             Button(
                 onClick = {
                     coroutineScope.launch {
-                        viewModel.updateSiswa()
-                        navigateBack()
+                        if (viewModel.editSatuSiswa()) {
+                            navigateBack()
+                        }
                     }
                 },
                 enabled = viewModel.uiStateSiswa.isEntryValid,
